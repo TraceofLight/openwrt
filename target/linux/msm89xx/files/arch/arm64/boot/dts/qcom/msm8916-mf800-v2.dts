@@ -1,0 +1,124 @@
+// SPDX-License-Identifier: GPL-2.0-only
+
+/dts-v1/;
+
+#include "msm8916-ufi.dtsi"
+
+#include <dt-bindings/input/input.h>
+#include <dt-bindings/leds/common.h>
+
+/ {
+	model = "Generic MF800 v2 (ALK) 4G MiFi";
+	compatible = "generic,mf800-v2", "qcom,msm8916";
+
+	battery: battery {
+		compatible = "simple-battery";
+		device-chemistry = "lithium-ion-polymer";
+		voltage-min-design-microvolt = <3350000>;
+		voltage-max-design-microvolt = <4340000>;
+		charge-full-design-microamp-hours = <2100000>;
+		constant-charge-current-max-microamp = <900000>;
+		constant-charge-voltage-max-microvolt = <4340000>;
+	};
+};
+
+&{/gpio-keys} {
+	button-wps {
+		label = "WPS";
+		gpios = <&tlmm 120 GPIO_ACTIVE_LOW>;
+		linux,code = <KEY_WPS_BUTTON>;
+	};
+};
+
+&button_restart {
+	gpios = <&tlmm 23 GPIO_ACTIVE_LOW>;
+};
+
+&button_default {
+	pins = "gpio23", "gpio120";
+	bias-pull-up;
+};
+
+&{/leds} {
+	/delete-node/ led-r;
+	/delete-node/ led-g;
+	/delete-node/ led-b;
+
+	led-wlan {
+		function = LED_FUNCTION_WLAN;
+		color = <LED_COLOR_ID_GREEN>;
+		gpios = <&tlmm 8 GPIO_ACTIVE_HIGH>;
+		default-state = "off";
+	};
+
+	led-sms {
+		function = LED_FUNCTION_INDICATOR;
+		color = <LED_COLOR_ID_BLUE>;
+		gpios = <&tlmm 9 GPIO_ACTIVE_HIGH>;
+		default-state = "off";
+	};
+
+	led-status-red {
+		function = LED_FUNCTION_STATUS;
+		color = <LED_COLOR_ID_RED>;
+		gpios = <&tlmm 16 GPIO_ACTIVE_HIGH>;
+		default-state = "off";
+	};
+
+	led-wan-green {
+		function = LED_FUNCTION_WAN;
+		color = <LED_COLOR_ID_GREEN>;
+		gpios = <&tlmm 18 GPIO_ACTIVE_HIGH>;
+		default-state = "off";
+	};
+
+	led-status-blue {
+		function = LED_FUNCTION_STATUS;
+		color = <LED_COLOR_ID_BLUE>;
+		gpios = <&tlmm 19 GPIO_ACTIVE_HIGH>;
+		default-state = "off";
+	};
+
+	led-bat-red {
+		function = LED_FUNCTION_CHARGING;
+		color = <LED_COLOR_ID_RED>;
+		gpios = <&tlmm 24 GPIO_ACTIVE_HIGH>;
+		default-state = "off";
+	};
+
+	led-bat-green {
+		function = LED_FUNCTION_POWER;
+		color = <LED_COLOR_ID_GREEN>;
+		gpios = <&tlmm 25 GPIO_ACTIVE_HIGH>;
+		default-state = "on";
+	};
+};
+
+&gpio_leds_default {
+	pins = "gpio8", "gpio9", "gpio16", "gpio18", "gpio19", "gpio24", "gpio25";
+};
+
+&pm8916_usbin {
+	status = "disabled";
+};
+
+&pm8916_charger {
+	qcom,fast-charge-safe-current = <900000>;
+	qcom,fast-charge-safe-voltage = <4340000>;
+	monitored-battery = <&battery>;
+	status = "okay";
+};
+
+&pm8916_bms {
+	monitored-battery = <&battery>;
+	power-supplies = <&pm8916_charger>;
+	status = "okay";
+};
+
+&usb {
+	extcon = <&pm8916_charger>;
+};
+
+&usb_hs_phy {
+	extcon = <&pm8916_charger>;
+};
