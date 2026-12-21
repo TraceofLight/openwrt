@@ -1,0 +1,12 @@
+// SPDX-License-Identifier: GPL-2.0-only
+#include "arm64/qcom/msm8916-mf800-v2.dts"
+#include "qcom-msm8916-smp.dtsi"
+
+/*
+ * Stock MF800 32-bit TrustZone (TZ.BF.2.2) triggers an immediate XPU PS_HOLD
+ * reset when Linux probes qcom-tsens. PM8916 die thermal protection remains
+ * active via pm8916_temp.
+ */
+&tsens {
+	status = "disabled";
+};

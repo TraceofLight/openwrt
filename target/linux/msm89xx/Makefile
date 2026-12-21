@@ -2,12 +2,14 @@
 
 include $(TOPDIR)/rules.mk
 
+ARCH:=arm
 BOARD:=msm89xx
 BOARDNAME:=Qualcomm Snapdragon 410 (MSM8916)
 FEATURES:=ext4 usb usbgadget gpio fpu rootfs-part boot-part squashfs
-SUBTARGETS:=msm8916
+SUBTARGETS:=msm8916 msm8916_32
 
 KERNEL_PATCHVER:=6.18
+KERNELNAME:=zImage dtbs
 
 define Target/Description
 	Build firmware images for Qualcomm Snapdragon 410 (MSM8916) devices.
@@ -15,11 +17,9 @@ endef
 
 include $(INCLUDE_DIR)/target.mk
 
-DEFAULT_PACKAGES += partx-utils e2fsprogs
+DEFAULT_PACKAGES += partx-utils e2fsprogs mkf2fs f2fsck
 DEFAULT_PACKAGES += kmod-wcn36xx kmod-qcom-rproc-wcnss
 DEFAULT_PACKAGES += kmod-rpmsg-wwan-ctrl kmod-bam-dmux kmod-qcom-rproc-modem
 DEFAULT_PACKAGES += rmtfs
-
-KERNELNAME:=Image
 
 $(eval $(call BuildTarget))

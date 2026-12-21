@@ -6,10 +6,10 @@ include $(INCLUDE_DIR)/image.mk
 define Build/ext2-boot-img
 	rm -rf $@.bootdir $@.ext2
 	mkdir -p $@.bootdir/extlinux
-	cp $@ $@.bootdir/Image
+	cp $@ $@.bootdir/$(KERNEL_NAME)
 	cp $(KDIR)/image-$(firstword $(DEVICE_DTS)).dtb $@.bootdir/$(firstword $(DEVICE_DTS)).dtb
-	printf "default openwrt\nlabel openwrt\n  kernel /Image\n  fdt /%s.dtb\n  append %s\n" \
-		"$(firstword $(DEVICE_DTS))" $(CMDLINE) > $@.bootdir/extlinux/extlinux.conf
+	printf "default openwrt\nlabel openwrt\n  kernel /%s\n  fdt /%s.dtb\n  append %s\n" \
+		"$(KERNEL_NAME)" "$(firstword $(DEVICE_DTS))" $(CMDLINE) > $@.bootdir/extlinux/extlinux.conf
 	mkfs.ext2 -d $@.bootdir -L openwrt_boot -b 4096 -m 0 $@.ext2 64M
 	mv $@.ext2 $@
 	rm -rf $@.bootdir

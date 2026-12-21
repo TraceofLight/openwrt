@@ -8,7 +8,7 @@ G="/sys/kernel/config/usb_gadget/mf800"
 
 start() {
 	mkdir -p /sys/kernel/config
-	mountpoint -q /sys/kernel/config || mount -t configfs none /sys/kernel/config 2>/dev/null || return 0
+	grep -q " /sys/kernel/config configfs " /proc/mounts || mount -t configfs none /sys/kernel/config 2>/dev/null || return 0
 	[ -d "$G" ] && return 0
 
 	local udc serial h b1 b2 b3 b4 b5
@@ -18,8 +18,15 @@ start() {
 		return 0
 	fi
 
-	serial="$(tr -d "\0\n" < /sys/devices/soc0/serial_number 2>/dev/null)"
+	serial=""
+	if [ -r /sys/devices/soc0/serial_number ]; then
+		serial="$(tr -d "\0\n" < /sys/devices/soc0/serial_number 2>/dev/null)"
+	fi
+	if [ -z "$serial" ]; then
+		serial="$(sed -n "s/.*androidboot\.serialno=\([^ ]*\).*/\1/p" /proc/cmdline 2>/dev/null)"
+	fi
 	[ -n "$serial" ] || serial="mf800-openwrt"
+
 	h="$(printf "%s" "$serial" | md5sum | cut -c1-10)"
 	b1="$(printf "%s" "$h" | cut -c1-2)"
 	b2="$(printf "%s" "$h" | cut -c3-4)"
