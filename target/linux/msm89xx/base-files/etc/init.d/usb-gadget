@@ -1,5 +1,5 @@
 #!/bin/sh /etc/rc.common
-# Minimal audited USB-C RNDIS Ethernet gadget via Linux ConfigFS
+# Minimal audited USB-C RNDIS Ethernet gadget via Linux ConfigFS (pure POSIX sh)
 
 START=18
 STOP=90
@@ -7,16 +7,25 @@ STOP=90
 G="/sys/kernel/config/usb_gadget/mf800"
 
 start() {
+	mkdir -p /sys/kernel/config
 	mountpoint -q /sys/kernel/config || mount -t configfs none /sys/kernel/config 2>/dev/null || return 0
 	[ -d "$G" ] && return 0
 
-	local udc serial h
+	local udc serial h b1 b2 b3 b4 b5
 	udc="$(ls /sys/class/udc 2>/dev/null | head -n 1)"
-	[ -n "$udc" ] || return 0
+	if [ -z "$udc" ]; then
+		echo "usb-gadget: no UDC found" > /dev/kmsg 2>/dev/null || true
+		return 0
+	fi
 
 	serial="$(tr -d "\0\n" < /sys/devices/soc0/serial_number 2>/dev/null)"
 	[ -n "$serial" ] || serial="mf800-openwrt"
 	h="$(printf "%s" "$serial" | md5sum | cut -c1-10)"
+	b1="$(printf "%s" "$h" | cut -c1-2)"
+	b2="$(printf "%s" "$h" | cut -c3-4)"
+	b3="$(printf "%s" "$h" | cut -c5-6)"
+	b4="$(printf "%s" "$h" | cut -c7-8)"
+	b5="$(printf "%s" "$h" | cut -c9-10)"
 
 	mkdir -p "$G"
 	echo 0x1d6b > "$G/idVendor"
@@ -37,8 +46,8 @@ start() {
 	echo "MSFT100" > "$G/os_desc/qw_sign"
 
 	mkdir -p "$G/functions/rndis.usb0"
-	echo "02:${h:0:2}:${h:2:2}:${h:4:2}:${h:6:2}:${h:8:2}" > "$G/functions/rndis.usb0/host_addr"
-	echo "06:${h:0:2}:${h:2:2}:${h:4:2}:${h:6:2}:${h:8:2}" > "$G/functions/rndis.usb0/dev_addr"
+	echo "02:${b1}:${b2}:${b3}:${b4}:${b5}" > "$G/functions/rndis.usb0/host_addr"
+	echo "06:${b1}:${b2}:${b3}:${b4}:${b5}" > "$G/functions/rndis.usb0/dev_addr"
 	echo "RNDIS" > "$G/functions/rndis.usb0/os_desc/interface.rndis/compatible_id"
 	echo "5162001" > "$G/functions/rndis.usb0/os_desc/interface.rndis/sub_compatible_id"
 
@@ -50,6 +59,7 @@ start() {
 
 	echo "$udc" > "$G/UDC"
 	ip link set usb0 up 2>/dev/null || true
+	echo "usb-gadget: bound RNDIS to $udc" > /dev/kmsg 2>/dev/null || true
 }
 
 stop() {

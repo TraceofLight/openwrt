@@ -16,7 +16,6 @@ endef
 include $(INCLUDE_DIR)/target.mk
 
 DEFAULT_PACKAGES += partx-utils e2fsprogs
-DEFAULT_PACKAGES += kmod-usb-chipidea kmod-fs-configfs kmod-usb-gadget kmod-usb-lib-composite kmod-usb-gadget-eth kmod-usb-gadget-ncm
 DEFAULT_PACKAGES += kmod-wcn36xx kmod-qcom-rproc-wcnss
 DEFAULT_PACKAGES += kmod-rpmsg-wwan-ctrl kmod-bam-dmux kmod-qcom-rproc-modem
 DEFAULT_PACKAGES += rmtfs
