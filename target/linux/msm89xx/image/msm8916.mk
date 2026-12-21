@@ -9,7 +9,7 @@ define Device/generic_mf800-v2
   SUPPORTED_DEVICES := generic,mf800-v2
   DEVICE_DTS := msm8916-mf800-v2
   FILESYSTEMS := squashfs
-  CMDLINE := "earlycon console=ttyMSM0,115200 root=PARTLABEL=system rootfstype=squashfs rootwait"
+  CMDLINE := "earlycon console=ttyMSM0,115200 root=PARTLABEL=system rootfstype=squashfs rootwait lk2nd.pass-ramoops"
   DEVICE_PACKAGES := wpad-basic-mbedtls rmtfs block-mount modemmanager luci-proto-modemmanager
 endef
 TARGET_DEVICES += generic_mf800-v2

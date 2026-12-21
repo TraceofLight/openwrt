@@ -116,6 +116,8 @@
 };
 
 &usb {
+	dr_mode = "peripheral";
+	/delete-property/ usb-role-switch;
 	extcon = <&pm8916_charger>;
 };
 

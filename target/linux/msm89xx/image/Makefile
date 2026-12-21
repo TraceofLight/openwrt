@@ -24,7 +24,7 @@ define Device/Default
 	IMAGE/sysupgrade.bin := sysupgrade-tar | append-metadata
 	DEVICE_DTS_DIR := $(DTS_DIR)/qcom
 	DEVICE_DTS = $$(SOC)-$(lastword $(subst _, ,$(1)))
-	CMDLINE := "earlycon console=ttyMSM0,115200 root=PARTLABEL=system rootfstype=squashfs rootwait"
+	CMDLINE := "earlycon console=ttyMSM0,115200 root=PARTLABEL=system rootfstype=squashfs rootwait lk2nd.pass-ramoops"
 endef
 
 include $(SUBTARGET).mk
