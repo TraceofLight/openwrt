@@ -19,6 +19,20 @@
 		charge-full-design-microamp-hours = <2100000>;
 		constant-charge-current-max-microamp = <900000>;
 		constant-charge-voltage-max-microvolt = <4340000>;
+		factory-internal-resistance-micro-ohms = <160000>;
+
+		/*
+		 * 25 degC column of the stock qrd_skui_4v35_2100mah profile. It
+		 * ends at the stock cutoff voltage (qcom,v-cutoff-uv).
+		 */
+		ocv-capacity-celsius = <25>;
+		ocv-capacity-table-0 = <4320000 100>, <4250000 95>, <4192000 90>, <4138000 85>,
+				       <4086000 80>, <4039000 75>, <3991000 70>, <3953000 65>,
+				       <3912000 60>, <3865000 55>, <3832000 50>, <3810000 45>,
+				       <3793000 40>, <3778000 35>, <3768000 30>, <3756000 25>,
+				       <3733000 20>, <3700000 15>, <3682000 10>, <3680000 9>,
+				       <3678000 8>, <3671000 7>, <3647000 6>, <3602000 5>,
+				       <3541000 4>, <3458000 3>, <3400000 0>;
 	};
 };
 
@@ -111,8 +125,9 @@
 
 &pm8916_bms {
 	io-channels = <&pm8916_vadc VADC_REF_625MV>,
-		      <&pm8916_vadc VADC_REF_1250MV>;
-	io-channel-names = "ref-625mv", "ref-1250mv";
+		      <&pm8916_vadc VADC_REF_1250MV>,
+		      <&pm8916_vadc VADC_VSYS>;
+	io-channel-names = "ref-625mv", "ref-1250mv", "vsys";
 	monitored-battery = <&battery>;
 	power-supplies = <&pm8916_charger>;
 	status = "okay";
