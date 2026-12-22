@@ -1,106 +1,104 @@
 #!/bin/sh
-# Shows battery, modem and Wi-Fi state on the LEDs for a few seconds.
-# All LEDs stay off otherwise to save power.
+# Shows battery, modem and Wi-Fi state on the LEDs.
+# "toggle" switches all of them off or on again, also across reboots.
 
 LEDS="${LEDS:-/sys/class/leds}"
 BAT="${BAT:-/sys/class/power_supply/pm8916-bms-vm}"
 NET="${NET:-/sys/class/net}"
-OWNER="${OWNER:-/var/run/status-led}"
-SHOW_SECONDS="${SHOW_SECONDS:-10}"
+OFF_FILE="${OFF_FILE:-/etc/status-led.off}"
+PID_FILE="${PID_FILE:-/var/run/status-led.pid}"
+INTERVAL="${INTERVAL:-15}"
 LOW_CAPACITY=15
 WEAK_SIGNAL=40
 
-led_off() {
-	echo none > "$LEDS/$1/trigger"
-	echo 0 > "$LEDS/$1/brightness"
-}
-
-led_on() {
-	led_off "$1"
-	echo 1 > "$LEDS/$1/brightness"
-}
-
-led_blink() {
-	echo timer > "$LEDS/$1/trigger"
-}
-
-all_off() {
+# Each argument is an LED name, with a trailing "*" to blink
+apply_leds() {
 	local led
 
 	for led in green:power red:charging green:wan red:status green:wlan; do
-		led_off "$led"
+		echo none > "$LEDS/$led/trigger"
+		echo 0 > "$LEDS/$led/brightness"
 	done
+
+	set -f
+	for led in $1; do
+		case "$led" in
+		*\*) echo timer > "$LEDS/${led%\*}/trigger" ;;
+		*) echo 1 > "$LEDS/$led/brightness" ;;
+		esac
+	done
+	set +f
 }
 
-# <status> <capacity>
-battery_state() {
+# <status> <capacity>: red when low, blinking while charging
+battery_leds() {
+	local led=green:power
+
+	[ "${2:-100}" -gt "$LOW_CAPACITY" ] || led=red:charging
+	[ "$1" != "Charging" ] || led="$led*"
+	echo "$led"
+}
+
+# <ModemManager state> <signal quality>: red and green share one lamp and give yellow
+modem_leds() {
 	case "$1" in
-	Charging) echo charging ;;
-	Discharging) [ "${2:-100}" -le "$LOW_CAPACITY" ] && echo low || echo ok ;;
-	*) echo ok ;;
+	connected) [ "${2:-0}" -ge "$WEAK_SIGNAL" ] && echo green:wan || echo green:wan red:status ;;
+	initializing|enabling|enabled|searching|registered|connecting) echo green:wan red:status ;;
+	*) echo red:status ;;
 	esac
 }
 
-# <ModemManager state> <signal quality>
-modem_state() {
-	case "$1" in
-	connected) [ "${2:-0}" -ge "$WEAK_SIGNAL" ] && echo good || echo weak ;;
-	initializing|enabling|enabled|searching|registered|connecting) echo weak ;;
-	*) echo error ;;
-	esac
-}
-
-show_battery() {
-	case "$(battery_state "$(cat "$BAT/status" 2>/dev/null)" "$(cat "$BAT/capacity" 2>/dev/null)")" in
-	charging) led_on red:charging ;;
-	low) led_blink red:charging ;;
-	ok) led_on green:power ;;
-	esac
-}
-
-show_wifi() {
+wifi_leds() {
 	local dev
 
 	for dev in "$NET"/*/phy80211; do
 		[ "$(cat "${dev%/phy80211}/operstate" 2>/dev/null)" = "up" ] || continue
-		led_on green:wlan
+		echo green:wlan
 		return
 	done
 }
 
 modem_value() {
-	echo "$MODEM" | sed -n "s/^$1 *: *//p"
+	echo "$1" | sed -n "s/^$2 *: *//p"
 }
 
-# Red and green share one lamp and give yellow
-show_modem() {
-	MODEM="$(mmcli -m any -K 2>/dev/null)"
+wanted_leds() {
+	local modem
 
-	case "$(modem_state "$(modem_value modem.generic.state)" "$(modem_value modem.generic.signal-quality.value)")" in
-	good) led_on green:wan ;;
-	weak) led_on green:wan; led_on red:status ;;
-	error) led_on red:status ;;
-	esac
+	[ ! -e "$OFF_FILE" ] || return 0
+
+	modem="$(mmcli -m any -K 2>/dev/null)"
+	battery_leds "$(cat "$BAT/status" 2>/dev/null)" "$(cat "$BAT/capacity" 2>/dev/null)"
+	modem_leds "$(modem_value "$modem" modem.generic.state)" \
+		"$(modem_value "$modem" modem.generic.signal-quality.value)"
+	wifi_leds
 }
 
-show() {
-	echo "$$" > "$OWNER"
-	all_off
-	show_battery
-	show_wifi
-	show_modem
-	sleep "$SHOW_SECONDS"
-	# A later press owns the LEDs now
-	[ "$(cat "$OWNER" 2>/dev/null)" != "$$" ] || all_off
+run() {
+	local last=unknown wanted changed
+
+	echo "$$" > "$PID_FILE"
+	trap 'changed=1' USR1
+
+	while :; do
+		changed=
+		wanted="$(wanted_leds)"
+		[ "$wanted" = "$last" ] || apply_leds "$wanted"
+		last="$wanted"
+		[ -z "$changed" ] || continue
+		sleep "$INTERVAL" &
+		wait $!
+		kill $! 2>/dev/null
+	done
 }
 
-poweroff_warning() {
-	rm -f "$OWNER"
-	all_off
-	led_blink red:charging
+toggle() {
+	[ -e "$OFF_FILE" ] && rm -f "$OFF_FILE" || touch "$OFF_FILE"
+	kill -USR1 "$(cat "$PID_FILE")"
 }
 
 case "$1" in
-show) show ;;
-poweroff) poweroff_warning ;;
+run) run ;;
+toggle) toggle ;;
+poweroff) apply_leds "red:charging*" ;;
 esac

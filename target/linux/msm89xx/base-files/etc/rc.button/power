@@ -1,5 +1,5 @@
 #!/bin/sh
-# Short press: show the status LEDs. Hold for 3 s and release: power off.
+# Short press: status LEDs off or on. Hold for 3 s and release: power off.
 
 HOLD_SECONDS=3
 
@@ -14,7 +14,7 @@ released)
 	if [ "$SEEN" -ge "$HOLD_SECONDS" ]; then
 		/sbin/poweroff
 	else
-		/usr/sbin/status-led show &
+		/usr/sbin/status-led toggle
 	fi
 ;;
 esac
