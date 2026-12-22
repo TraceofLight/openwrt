@@ -100,5 +100,6 @@ toggle() {
 case "$1" in
 run) run ;;
 toggle) toggle ;;
+off) apply_leds "" ;;
 poweroff) apply_leds "red:charging*" ;;
 esac
