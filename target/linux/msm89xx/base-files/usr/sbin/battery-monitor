@@ -1,0 +1,69 @@
+#!/bin/sh
+# Logs the battery voltage for a later capacity calibration and powers off
+# cleanly before the battery is empty. The hardware can not measure current.
+
+BAT="${BAT:-/sys/class/power_supply/pm8916-bms-vm}"
+LOG="${LOG:-/opt/battery/log.csv}"
+POWEROFF="${POWEROFF:-/sbin/poweroff}"
+INTERVAL="${INTERVAL:-30}"
+CUTOFF_UV=3400000
+LOW_COUNT=3
+LOG_EVERY=10
+LOG_MAX_BYTES=1048576
+
+read_prop() {
+	cat "$BAT/$1" 2>/dev/null
+}
+
+# Prints the new number of consecutive low readings
+next_low() {
+	local count="$1" status="$2" uv="$3"
+
+	[ "$status" = "Discharging" ] && [ "${uv:-0}" -gt 0 ] && [ "$uv" -le "$CUTOFF_UV" ] || {
+		echo 0
+		return
+	}
+	echo $((count + 1))
+}
+
+rotate_log() {
+	[ "$(wc -c 2>/dev/null < "$LOG" || echo 0)" -lt "$LOG_MAX_BYTES" ] || mv "$LOG" "$LOG.1"
+}
+
+# The clock is wrong until NTP runs, so uptime and boot id order the entries
+write_log() {
+	local status="$1" uv="$2"
+
+	mkdir -p "${LOG%/*}"
+	rotate_log
+	[ -s "$LOG" ] || echo "boot,uptime_s,epoch,status,voltage_uv,capacity,load1" > "$LOG"
+	echo "$(cut -c1-8 /proc/sys/kernel/random/boot_id),$(cut -d. -f1 /proc/uptime),$(date +%s),$status,$uv,$(read_prop capacity),$(cut -d' ' -f1 /proc/loadavg)" >> "$LOG"
+}
+
+# A battery resting on the charger tells nothing about its capacity
+should_log() {
+	[ $(($1 % LOG_EVERY)) -eq 0 ] || return 1
+	[ "$2" = "Discharging" ] || [ "$2" = "Charging" ]
+}
+
+main() {
+	local tick=0 low=0 status uv
+
+	while :; do
+		status="$(read_prop status)"
+		uv="$(read_prop voltage_now)"
+		low="$(next_low "$low" "$status" "$uv")"
+		should_log "$tick" "$status" && write_log "$status" "$uv"
+		if [ "$low" -ge "$LOW_COUNT" ]; then
+			write_log "$status" "$uv"
+			logger -t battery-monitor "battery empty (${uv} uV), powering off"
+			sync
+			"$POWEROFF"
+			return
+		fi
+		tick=$((tick + 1))
+		sleep "$INTERVAL"
+	done
+}
+
+[ -n "$BATTERY_MONITOR_TEST" ] || main
