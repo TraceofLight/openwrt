@@ -110,6 +110,9 @@
 };
 
 &pm8916_bms {
+	io-channels = <&pm8916_vadc VADC_REF_625MV>,
+		      <&pm8916_vadc VADC_REF_1250MV>;
+	io-channel-names = "ref-625mv", "ref-1250mv";
 	monitored-battery = <&battery>;
 	power-supplies = <&pm8916_charger>;
 	status = "okay";
