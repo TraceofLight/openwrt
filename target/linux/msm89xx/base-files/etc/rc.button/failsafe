@@ -1,0 +1,7 @@
+#!/bin/sh
+# Only the reset button behind the battery cover may enter failsafe. The
+# default takes any button, so a power button still held at boot would do.
+
+[ "$BUTTON" = "reset" ] && [ "$ACTION" = "pressed" ] && echo "$BUTTON" > /tmp/failsafe_button
+
+return 0
