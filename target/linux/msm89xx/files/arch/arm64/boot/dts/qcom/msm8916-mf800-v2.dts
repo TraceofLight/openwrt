@@ -13,7 +13,7 @@
 
 	aliases {
 		led-boot = &led_bat_green;
-		led-failsafe = &led_bat_red;
+		led-failsafe = &led_status_blue;
 		led-upgrade = &led_bat_green;
 	};
 
@@ -92,14 +92,14 @@
 		default-state = "off";
 	};
 
-	led-status-blue {
+	led_status_blue: led-status-blue {
 		function = LED_FUNCTION_STATUS;
 		color = <LED_COLOR_ID_BLUE>;
 		gpios = <&tlmm 19 GPIO_ACTIVE_HIGH>;
 		default-state = "off";
 	};
 
-	led_bat_red: led-bat-red {
+	led-bat-red {
 		function = LED_FUNCTION_CHARGING;
 		color = <LED_COLOR_ID_RED>;
 		gpios = <&tlmm 24 GPIO_ACTIVE_HIGH>;
