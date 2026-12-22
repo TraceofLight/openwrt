@@ -1,0 +1,106 @@
+#!/bin/sh
+# Shows battery, modem and Wi-Fi state on the LEDs for a few seconds.
+# All LEDs stay off otherwise to save power.
+
+LEDS="${LEDS:-/sys/class/leds}"
+BAT="${BAT:-/sys/class/power_supply/pm8916-bms-vm}"
+NET="${NET:-/sys/class/net}"
+OWNER="${OWNER:-/var/run/status-led}"
+SHOW_SECONDS="${SHOW_SECONDS:-10}"
+LOW_CAPACITY=15
+WEAK_SIGNAL=40
+
+led_off() {
+	echo none > "$LEDS/$1/trigger"
+	echo 0 > "$LEDS/$1/brightness"
+}
+
+led_on() {
+	led_off "$1"
+	echo 1 > "$LEDS/$1/brightness"
+}
+
+led_blink() {
+	echo timer > "$LEDS/$1/trigger"
+}
+
+all_off() {
+	local led
+
+	for led in green:power red:charging green:wan red:status green:wlan; do
+		led_off "$led"
+	done
+}
+
+# <status> <capacity>
+battery_state() {
+	case "$1" in
+	Charging) echo charging ;;
+	Discharging) [ "${2:-100}" -le "$LOW_CAPACITY" ] && echo low || echo ok ;;
+	*) echo ok ;;
+	esac
+}
+
+# <ModemManager state> <signal quality>
+modem_state() {
+	case "$1" in
+	connected) [ "${2:-0}" -ge "$WEAK_SIGNAL" ] && echo good || echo weak ;;
+	initializing|enabling|enabled|searching|registered|connecting) echo weak ;;
+	*) echo error ;;
+	esac
+}
+
+show_battery() {
+	case "$(battery_state "$(cat "$BAT/status" 2>/dev/null)" "$(cat "$BAT/capacity" 2>/dev/null)")" in
+	charging) led_on red:charging ;;
+	low) led_blink red:charging ;;
+	ok) led_on green:power ;;
+	esac
+}
+
+show_wifi() {
+	local dev
+
+	for dev in "$NET"/*/phy80211; do
+		[ "$(cat "${dev%/phy80211}/operstate" 2>/dev/null)" = "up" ] || continue
+		led_on green:wlan
+		return
+	done
+}
+
+modem_value() {
+	echo "$MODEM" | sed -n "s/^$1 *: *//p"
+}
+
+# Red and green share one lamp and give yellow
+show_modem() {
+	MODEM="$(mmcli -m any -K 2>/dev/null)"
+
+	case "$(modem_state "$(modem_value modem.generic.state)" "$(modem_value modem.generic.signal-quality.value)")" in
+	good) led_on green:wan ;;
+	weak) led_on green:wan; led_on red:status ;;
+	error) led_on red:status ;;
+	esac
+}
+
+show() {
+	echo "$$" > "$OWNER"
+	all_off
+	show_battery
+	show_wifi
+	show_modem
+	sleep "$SHOW_SECONDS"
+	# A later press owns the LEDs now
+	[ "$(cat "$OWNER" 2>/dev/null)" != "$$" ] || all_off
+}
+
+poweroff_warning() {
+	rm -f "$OWNER"
+	all_off
+	led_blink red:charging
+}
+
+case "$1" in
+show) show ;;
+poweroff) poweroff_warning ;;
+esac

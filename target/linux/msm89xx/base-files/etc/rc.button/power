@@ -1,0 +1,22 @@
+#!/bin/sh
+# Short press: show the status LEDs. Hold for 3 s and release: power off.
+
+HOLD_SECONDS=3
+
+case "$ACTION" in
+pressed)
+	return $HOLD_SECONDS
+;;
+timeout)
+	/usr/sbin/status-led poweroff
+;;
+released)
+	if [ "$SEEN" -ge "$HOLD_SECONDS" ]; then
+		/sbin/poweroff
+	else
+		/usr/sbin/status-led show &
+	fi
+;;
+esac
+
+return 0

@@ -11,6 +11,12 @@
 	model = "Generic MF800 v2 (ALK) 4G MiFi";
 	compatible = "generic,mf800-v2", "qcom,msm8916";
 
+	aliases {
+		led-boot = &led_bat_green;
+		led-failsafe = &led_bat_red;
+		led-upgrade = &led_bat_green;
+	};
+
 	battery: battery {
 		compatible = "simple-battery";
 		device-chemistry = "lithium-ion-polymer";
@@ -93,14 +99,14 @@
 		default-state = "off";
 	};
 
-	led-bat-red {
+	led_bat_red: led-bat-red {
 		function = LED_FUNCTION_CHARGING;
 		color = <LED_COLOR_ID_RED>;
 		gpios = <&tlmm 24 GPIO_ACTIVE_HIGH>;
 		default-state = "off";
 	};
 
-	led-bat-green {
+	led_bat_green: led-bat-green {
 		function = LED_FUNCTION_POWER;
 		color = <LED_COLOR_ID_GREEN>;
 		gpios = <&tlmm 25 GPIO_ACTIVE_HIGH>;
