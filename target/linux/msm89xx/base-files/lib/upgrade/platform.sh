@@ -9,7 +9,7 @@ platform_check_image() {
 	local fw_image="$1"
 	local boardname
 	read boardname </tmp/sysinfo/board_name
-	boardname=${boardname//,/-}
+	boardname=${boardname//,/_}
 	local control_len
 	control_len=$( (tar xf "$fw_image" "sysupgrade-$boardname/CONTROL" -O | wc -c) 2>/dev/null )
 	[ "$control_len" != "0" ] || { echo "Invalid sysupgrade archive: $fw_image"; return 1; }
