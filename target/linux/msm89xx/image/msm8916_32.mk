@@ -11,7 +11,7 @@ define Device/generic_mf800-v2
   KERNEL_NAME := zImage
   FILESYSTEMS := squashfs
   CMDLINE := "earlycon console=ttyMSM0,115200 root=PARTLABEL=system rootfstype=squashfs rootwait lk2nd.pass-ramoops"
-  DEVICE_PACKAGES := kmod-button-hotplug wpad-basic-mbedtls rmtfs block-mount modemmanager luci-proto-modemmanager
+  DEVICE_PACKAGES := kmod-button-hotplug reboot-fastboot wpad-basic-mbedtls rmtfs block-mount modemmanager luci-proto-modemmanager
 endef
 TARGET_DEVICES += generic_mf800-v2
 
