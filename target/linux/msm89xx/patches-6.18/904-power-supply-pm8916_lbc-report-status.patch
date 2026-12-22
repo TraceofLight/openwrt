@@ -1,0 +1,69 @@
+From: TraceofLight <traceoflightdev@gmail.com>
+Subject: [PATCH] power: supply: pm8916_lbc: report the charging status
+
+The hardware starts and stops charging on its own, but the driver only
+tells whether the charger is connected. Report whether it is charging
+from the real-time state of the fast_chg interrupt.
+
+The bit meaning is taken from the downstream qpnp-linear-charger driver.
+Do not report a full battery: the charger can not tell that from the
+reason why it is not charging.
+
+Signed-off-by: TraceofLight <traceoflightdev@gmail.com>
+---
+diff --git a/drivers/power/supply/pm8916_lbc.c b/drivers/power/supply/pm8916_lbc.c
+index 6b63101..ffb5faa 100644
+--- a/drivers/power/supply/pm8916_lbc.c
++++ b/drivers/power/supply/pm8916_lbc.c
+@@ -29,6 +29,8 @@
+ 
+ #define PM8916_INT_RT_STS 0x10
+ 
++#define PM8916_LBC_CHGR_FAST_CHG BIT(5)
++
+ #define PM8916_LBC_USB_USBIN_VALID BIT(1)
+ 
+ #define PM8916_LBC_CHGR_VDD_MAX 0x40
+@@ -120,13 +122,34 @@ error:
+ 	return ret;
+ }
+ 
++static int pm8916_lbc_charger_status(bool online, unsigned int chgr_sts)
++{
++	if (!online)
++		return POWER_SUPPLY_STATUS_DISCHARGING;
++
++	if (chgr_sts & PM8916_LBC_CHGR_FAST_CHG)
++		return POWER_SUPPLY_STATUS_CHARGING;
++
++	return POWER_SUPPLY_STATUS_NOT_CHARGING;
++}
++
+ static int pm8916_lbc_charger_get_property(struct power_supply *psy,
+ 					   enum power_supply_property psp,
+ 					   union power_supply_propval *val)
+ {
+ 	struct pm8916_lbc_charger *chg = power_supply_get_drvdata(psy);
++	unsigned int tmp;
++	int ret;
+ 
+ 	switch (psp) {
++	case POWER_SUPPLY_PROP_STATUS:
++		ret = regmap_read(chg->regmap, chg->reg[LBC_CHGR] + PM8916_INT_RT_STS, &tmp);
++		if (ret)
++			return ret;
++
++		val->intval = pm8916_lbc_charger_status(chg->online, tmp);
++		return 0;
++
+ 	case POWER_SUPPLY_PROP_ONLINE:
+ 		val->intval = chg->online;
+ 		return 0;
+@@ -171,6 +194,7 @@ static int pm8916_lbc_charger_property_is_writeable(struct power_supply *psy,
+ }
+ 
+ static enum power_supply_property pm8916_lbc_charger_properties[] = {
++	POWER_SUPPLY_PROP_STATUS,
+ 	POWER_SUPPLY_PROP_ONLINE,
+ 	POWER_SUPPLY_PROP_CONSTANT_CHARGE_VOLTAGE_MAX,
+ 	POWER_SUPPLY_PROP_CONSTANT_CHARGE_CURRENT,
