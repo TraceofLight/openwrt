@@ -118,7 +118,8 @@
 
 &pm8916_charger {
 	qcom,fast-charge-safe-current = <900000>;
-	qcom,fast-charge-safe-voltage = <4340000>;
+	/* The battery allows 4.34 V, but the charger holds it there while plugged in. */
+	qcom,fast-charge-safe-voltage = <4200000>;
 	monitored-battery = <&battery>;
 	status = "okay";
 };
