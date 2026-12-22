@@ -3,7 +3,7 @@
 # Configure 4G LTE modem interface via ModemManager (in WAN firewall zone)
 uci set network.modem=interface
 uci set network.modem.proto="modemmanager"
-uci set network.modem.device="/sys/devices/platform/soc@0/4080000.remoteproc"
+uci set network.modem.device="qcom-soc"
 uci set network.modem.auth="none"
 uci set network.modem.apn="internet"
 uci set network.modem.allowedmode="4g|3g"
